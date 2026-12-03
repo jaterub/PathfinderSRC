@@ -1,5 +1,12 @@
 # TrackRadar
 
+## Instrucciones de trabajo de SRC
+
+Antes de iniciar un encargo, consulta estas dos fuentes:
+
+- [Check canónico de SRC](./CONTEXTO.md#check-canónico): SRC mantiene sus tareas, su avance y sus evidencias.
+- [Procedimiento común de Coordinación de CCC](https://github.com/jaterub/CCC-AI/blob/68f0339d254b952cad1cb607b1643a269b5de721/direccion/COORDINACION.md): sigue este método para el encargo, la entrega y el relevo entre sesiones.
+
 [![Documenter · Del anuncio al Radar: mapa visual de las diez etapas](./docs/documenter/portada-radar.svg)](https://jaterub.github.io/PathfinderSRC/documenter/flujo-radar.html)
 
 **Documenter:** mapa de captación, evaluación y decisiones. [Explorar el HTML interactivo](https://jaterub.github.io/PathfinderSRC/documenter/flujo-radar.html) · [Ver código del motor](./2_motor/radar/score_radar.py).

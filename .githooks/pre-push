@@ -1,0 +1,4 @@
+#!/bin/sh
+# Guarda de git: no sube nada si fallan los tests del proyecto (entorno uv).
+[ -d tests ] || exit 0
+uv run python -m pytest tests -q || { echo "[STOP] tests fallan: push cancelado"; exit 1; }

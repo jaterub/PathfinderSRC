@@ -1,7 +1,10 @@
 {
   "origen": "jaterub/ccc-ai",
-  "version": "fefe04a",
+  "version": "2d58233",
   "piezas": [
-    "infra/arranque"
+    "infra/arranque",
+    "check/ficha",
+    "check/kanban",
+    "permisos/settings-base"
   ]
 }

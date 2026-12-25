@@ -218,7 +218,7 @@ def main(argv=None):
             raise SnapshotStop("backup cannot execute mutations")
         return request("POST", API + "/graphql", token, {"query": query, "variables": variables})
 
-    snapshot = capture(fetch, project_id=config["project_id"], project_title=config["project_title"],
+    snapshot = capture(fetch, project_id=config.get("project_id"), project_title=config["project_title"],
                        repository=config["repository"])
     checksum = write_backup(target, snapshot)
     if not snapshot["write_eligible"]:

@@ -13,7 +13,7 @@ Aplicación de búsqueda y evaluación de oportunidades profesionales por client
 - Ofertas con identificador, empresa, título y, cuando estén disponibles, descripción, salario, ubicación y modalidad. Conservar los datos ausentes como desconocidos.
 - Decisiones anteriores del mismo cliente, si existen; nunca utilizar las de otro cliente.
 
-El formato ejecutable y su validación se fijarán junto a la extracción del motor. Esta entrega no promete una API ya implementada.
+El perfil ya se valida en [motor/profile.py](../motor/profile.py), pero ningún componente lo utiliza todavía y su contrato v1 está pendiente. La API actual cubre salud, registro, login y consulta del usuario; aún no evalúa ofertas.
 
 ## Salidas previstas
 
@@ -30,9 +30,9 @@ No se publican el CV, historial, ofertas, registros o credenciales de Profesión
 1. Reutilizar el código existente y conservar su validación y manejo de errores.
 2. Separar configuración por cliente del algoritmo compartido; no duplicar reglas de negocio modificadas.
 3. Probar el motor público con demo-01 y ejemplos sin datos privados.
-4. Ejecutar la regresión de Profesión en privado y revisar diferencias antes de aprobar PR 2.
+4. Ejecutar la regresión de Profesión en privado y revisar diferencias antes de aprobar la extracción del motor.
 5. Reutilizar la plantilla y generación de informe para el dashboard, sin conectar la demo al repositorio privado ni a sus credenciales.
 
 ## Fuera de esta primera entrega
 
-Puntuación ejecutable por cliente, perfil aún no validado, ofertas demo, dashboard con datos del cliente, alojamiento, captación de nuevas fuentes, automatismos y alta en CCC. Se mantienen como entregas posteriores, sin declararlas completadas. La plantilla v4 sin datos y su función de render ya están extraídas; la ingeniería inversa y sus límites se documentan en `ingenieria-inversa-v4.md`.
+Puntuación ejecutable por cliente, perfil de demo-01 sin confirmar, ofertas demo, dashboard con datos del cliente, alojamiento, captación de nuevas fuentes, automatismos y alta en CCC. Se mantienen como entregas posteriores, sin declararlas completadas. La plantilla v4 sin datos y su función de render ya están extraídas; la ingeniería inversa y sus límites se documentan en `ingenieria-inversa-v4.md`.

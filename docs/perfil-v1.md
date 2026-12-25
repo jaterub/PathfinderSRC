@@ -1,0 +1,115 @@
+# Perfil del cliente · contrato v1
+
+El perfil es la única entrada de configuración del motor: qué busca un cliente y cómo se puntúan sus ofertas. Es un archivo **JSON** validado por `motor/profile.py`; no hay versión YAML.
+
+- `load_profile(ruta)` lee y valida un `perfil.json`.
+- `import_dashboard_profile(contenido)` convierte el `perfil.json` que descarga el dashboard.
+- Ejemplos: [demo-01](../clientes/demo-01/perfil.json) (fiscalidad, preferencias sin confirmar) y [demo-02](../clientes/demo-02/perfil.json) (logística, sintético y completo).
+
+El contrato describe reglas; todavía no hay motor que las aplique (P3.1).
+
+## Estructura
+
+| Bloque | Contenido | Quién lo aporta |
+|---|---|---|
+| `candidate` | Hechos del CV: competencias, años, puestos anteriores | CV |
+| `preferences` | Objetivo, roles, salario, años máximos, modalidad, ubicaciones | El cliente |
+| `skills` | Competencias agrupadas por lo que el cliente quiere hacer con ellas | El cliente |
+| `roles` | Vocabulario para reconocer títulos de su sector | Sector, revisado por el cliente |
+| `scoring` | Pesos, cortes y puntos | Calibración; el motor no trae valores por defecto |
+
+### Competencias
+
+| Grupo | Efecto |
+|---|---|
+| `target` | Suma entera, aunque no esté en el CV: es el rumbo del cliente |
+| `base` | Suma multiplicada por `scoring.skills.base_factor` |
+| `avoid` | Resta `avoid_penalty` por término, hasta `avoid_max_terms` términos |
+| `neutral` | Se detecta y no puntúa |
+
+Una competencia solo puede estar en un grupo. `skills.aliases` recoge otras formas de escribirla. `candidate.skills` es otra cosa: lo que el CV acredita, sin valorar si el cliente quiere seguir usándolo.
+
+### Términos
+
+Son texto literal, nunca expresiones regulares. Se comparan sin mayúsculas ni acentos y por palabras completas. Un `*` final indica prefijo (`logístic*`). Para combinar partes de un título, `sequences` lista alternativas que deben aparecer en ese orden.
+
+## Datos desconocidos
+
+Sí, el perfil admite «desconocido» de forma explícita: es `null`.
+
+| Valor | Significado |
+|---|---|
+| `null` o campo ausente | Desconocido: nadie lo ha confirmado |
+| `[]` | Confirmado que no hay ninguno |
+| Valor | Confirmado |
+
+- `unknown_fields()` lista todo lo desconocido.
+- `missing_to_score(fuente)` lista lo que impide puntuar ofertas de esa fuente. Con algo pendiente, el motor no debe puntuar ni rellenar huecos.
+- El resto de datos desconocidos no bloquea: su regla no se aplica.
+
+Excepción: `aliases`, `any_of`, `sequences` y `overrides_family` no son datos del cliente y tienen valor por defecto vacío o `false`.
+
+El perfil guarda datos confirmados. No guarda de dónde salió cada uno, su cita ni su estado: eso pertenece al borrador previo a la confirmación.
+
+## Tabla regla → campo
+
+Reglas de `score_offer` de Profesión en el commit `c6c72a9`. Los valores del piloto no se publican.
+
+| Regla del motor | Campo del perfil | Si es desconocido |
+|---|---|---|
+| Peso de competencias, experiencia, parecido y título | `scoring.weights` (suma 100) | Bloquea |
+| **1.** Grupos de competencias con signo | `skills.*`, `scoring.skills.base_factor`, `avoid_penalty`, `avoid_max_terms` | Bloquea, salvo `neutral` |
+| **2.** Mínimo de tecnologías entre las que se reparte | `scoring.skills.min_terms` | Bloquea |
+| **3.** Puntos por años pedidos | `scoring.experience.points_by_years`; un año no listado vale 0. Sin requisito detectado: `unknown_points` | Bloquea |
+| **4.** Años máximos: por encima, descarte directo | `preferences.max_required_years` | No se aplica |
+| **5.** Dos umbrales de salario: descarte por debajo y puntos extra por encima | `preferences.salary.minimum`, `salary.target`, `scoring.salary_bonus` | No se aplica |
+| **6.** Familias de roles, en orden de prioridad | `roles.families`; `target` marca las que cuentan como objetivo | Bloquea si la fuente exige familia |
+| Encaje parcial y palabras señal | `roles.partial`, `roles.signals` | No se aplica |
+| **6.** Exclusión dura, y nota fija que recibe | `preferences.excluded_roles`, `scoring.excluded_score` | No se aplica; la nota fija sí bloquea |
+| **6.** Exclusión blanda, que cede ante ciertos términos | `roles.soft_excluded`, `roles.soft_excluded_unless` | No se aplica |
+| Descarte directo por palabras del título | `roles.knockout` | No se aplica |
+| Puntos por título: completos o parciales | `roles.title_target`, `roles.title_related`, `scoring.title_related_points` | Bloquea, salvo `title_related` |
+| **7.** Corte de lead por fuente | `scoring.sources.<fuente>.lead_from`; el corte de revisar es común: `scoring.review_from` | Bloquea |
+| **7.** Diferencias entre fuentes: exigir familia objetivo y trato del encaje parcial | `require_target_family`, `partial_role` | Bloquea |
+| **8.** Ubicaciones excluidas | `preferences.excluded_locations`, `preferences.locations` | No se aplica |
+| Modalidades aceptadas: las demás se descartan | `preferences.work_modes` | No se aplica |
+| **9.** Antigüedad: aviso y tope de lead | `scoring.freshness.notice_after_days`, `no_lead_after_days` | No se aplica |
+| **10.** Peso de las decisiones anteriores | `scoring.history.full_weight_since`, `earlier_weight` | Todas pesan igual |
+| **11.** Condiciones de «a futuro» | `scoring.sources.<fuente>.future`, `scoring.future_triggers` | Bloquea si la fuente lo activa |
+| Años de experiencia sin la palabra «experiencia»: vocabulario del sector | `scoring.experience.domain_terms` | Solo se usa el vocabulario general |
+
+Fuentes admitidas: `manual`, `email` y `api`. Una fuente sin configurar no puntúa; no hereda los cortes de otra.
+
+### Precisiones que debe respetar el motor
+
+- **Ubicaciones:** las excluidas afectan a ofertas presenciales e híbridas, no a las remotas. Si el mismo texto cita una ubicación aceptada, gana la aceptada. La regla no depende de si el cliente acepta trabajo presencial.
+- **Años:** «más de N» supera el máximo como N+1, pero puntúa como N.
+- **Salario:** solo suma si es un mínimo garantizado, no un tope. El descarte mira el tope publicado. Son euros brutos anuales.
+- **A futuro:** además del disparador, siguen fijas en el motor las condiciones de Profesión: título o salario objetivo con competencias detectadas, sin descarte por modalidad, título o salario.
+- **Nota al descartar:** un descarte directo nunca queda por encima de `review_from - 1`.
+
+### Fuera del perfil
+
+- **Lógica del motor, igual para todos:** lectura de salarios, años y modalidad en el texto, detección de ofertas cerradas y normalización de títulos.
+- **`nota_antes`:** la fórmula antigua de Profesión no decide nada; no se incluye.
+- **Decisiones automáticas posteriores** («descartada por motor»): no son parte de `score_offer`.
+
+## Importar el perfil del dashboard
+
+| `perfil.json` del dashboard | Perfil v1 |
+|---|---|
+| `objetivo` | `preferences.objective` |
+| `salario_min` | `preferences.salary.target` |
+| `anos_max` | `preferences.max_required_years` |
+| `corte_lead` | `scoring.sources.api.lead_from` |
+| `rumbo`, `base`, `resta`, `neutro` | `skills.target`, `base`, `avoid`, `neutral` |
+
+Pese a su nombre, `salario_min` contiene en el generador el salario que da puntos extra, no el que descarta, y `corte_lead` el de la fuente API. Los campos vacíos quedan desconocidos. El dashboard no exporta el resto, así que un perfil importado no puede puntuar hasta completarlo.
+
+## Versiones
+
+- `schema_version` es obligatorio y vale `1`.
+- Dentro de v1 solo se añaden campos opcionales cuya ausencia conserva el comportamiento anterior.
+- Quitar, renombrar o cambiar el significado de un campo exige `schema_version: 2` y su conversión desde v1.
+- Un campo que no está en el contrato es un error, no se ignora.
+- Todos los `clientes/demo-*/perfil.json` se validan en las pruebas.

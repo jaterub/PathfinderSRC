@@ -6,4 +6,4 @@ El original no se publica ni se modifica. No se incorpora el CV del usuario de P
 
 Área profesional: asesoría fiscal y tributación. Todavía no se han fijado objetivo, salario, ubicación deseada, modalidad ni exclusiones. El CV por sí solo no acredita estas preferencias.
 
-En PR 2 se añadirá el perfil validado y ofertas de ejemplo. En PR 3 se generará el dashboard. No existen todavía esos archivos ni resultados de evaluación.
+`perfil.json` sigue el [perfil v1](../../docs/perfil-v1.md). Solo contiene competencias y puestos que figuran en el CV; todo lo no confirmado es `null`, por lo que aún no puede puntuar ofertas. Quedan pendientes las ofertas de ejemplo y el dashboard.

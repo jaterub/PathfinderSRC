@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "candidate": {
+    "cv": "cv.md",
+    "skills": [
+      "A3 Rent",
+      "A3 Contabilidad",
+      "A3 Bank",
+      "Microsoft Office",
+      "Aranzadi",
+      "Lefebvre",
+      "SAGE Despachos",
+      "Infolex"
+    ],
+    "years_experience": null,
+    "previous_roles": [
+      "Responsable de Asesoramiento Fiscal",
+      "Consultora Sénior de Fiscalidad Corporativa",
+      "Coordinadora de Equipo Tributario",
+      "Asesora Fiscal",
+      "Técnica de Fiscalidad",
+      "Técnica de Apoyo Fiscal",
+      "Asistente de Consultoría Fiscal",
+      "Prácticas en el Área Fiscal"
+    ]
+  },
+  "preferences": {
+    "objective": null,
+    "target_roles": null,
+    "excluded_roles": null,
+    "salary": { "minimum": null, "target": null },
+    "max_required_years": null,
+    "work_modes": null,
+    "locations": null,
+    "excluded_locations": null
+  }
+}

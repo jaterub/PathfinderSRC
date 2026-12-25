@@ -307,6 +307,26 @@ class TransportTests(unittest.TestCase):
         self.assertIn("<!-- CHECK-ID: P1 -->", calls[0][2]["body"])
         self.assertEqual(calls[3][2]["variables"]["o"], "done-option")
 
+    def test_project_resolved_by_title_when_id_missing(self):
+        config = {k: v for k, v in CONFIG.items() if k != "project_id"}
+        boards = [{"id": "PVT_old", "title": "Test", "closed": True},
+                  {"id": "PVT_other", "title": "Other", "closed": False}]
+
+        def transport(method, url, token, payload, allow_404):
+            return {"data": {"repository": {"projectsV2": {"nodes": boards}}}}
+        with self.assertRaisesRegex(ValueError, "STOP: 0"):
+            GitHub(config, "issue", "project", transport=transport)
+        boards.append({"id": "PVT_good", "title": "Test", "closed": False})
+        self.assertEqual(GitHub(config, "issue", "project", transport=transport).project_id, "PVT_good")
+        boards.append({"id": "PVT_twin", "title": "Test", "closed": False})
+        with self.assertRaisesRegex(ValueError, "STOP: 2"):
+            GitHub(config, "issue", "project", transport=transport)
+        self.assertEqual(GitHub(CONFIG, "issue", "project", transport=None).project_id, "PVT_test")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".github").mkdir()
+            (Path(tmp) / ".github/canonical-check.json").write_text(json.dumps(config), encoding="utf-8")
+            self.assertNotIn("project_id", load_config(tmp, CONFIG["repository"]))
+
     def test_project_scope_link_and_permissions(self):
         def transport(method, url, token, payload, allow_404):
             return {"data": {"node": {"id": CONFIG["project_id"], "title": CONFIG["project_title"],

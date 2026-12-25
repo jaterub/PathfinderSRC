@@ -48,6 +48,9 @@ FIELDS = """query($id:ID!,$cursor:String) {
     }
   } }
 }"""
+RESOLVE = """query($owner:String!,$name:String!) {
+  repository(owner:$owner,name:$name) { projectsV2(first:100) { nodes { id title closed } } }
+}"""
 ITEMS = """query($id:ID!,$cursor:String) {
   node(id:$id) { ... on ProjectV2 { id title
     items(first:100,after:$cursor,archivedStates:[ARCHIVED,NOT_ARCHIVED]) {
@@ -72,12 +75,24 @@ class GitHub:
             raise ValueError("missing GitHub Issues or Projects token")
         self.config = config
         self.repo = config["repository"]
-        self.project_id = config["project_id"]
         self.issue_token, self.project_token = issue_token, project_token
         self.writable, self.transport = writable, transport
+        self.project_id = config.get("project_id") or self.resolve_project()
         self.card_ids = {}
         self.field_id = None
         self.options = {}
+
+    def resolve_project(self):
+        """Exactly one open Project linked to the repository with the configured title, or STOP."""
+        # shortcut: reads the first 100 linked Projects; paginate if a repository ever links more
+        owner, name = self.repo.split("/", 1)
+        repo = self.gql(RESOLVE, {"owner": owner, "name": name}).get("repository") or {}
+        nodes = (repo.get("projectsV2") or {}).get("nodes") or []
+        found = [n["id"] for n in nodes if isinstance(n, dict) and n.get("closed") is False
+                 and n.get("title") == self.config["project_title"]]
+        if len(found) != 1:
+            raise ValueError(f"STOP: {len(found)} open Projects titled {self.config['project_title']!r} linked to {self.repo}")
+        return found[0]
 
     def rest(self, method, path, payload=None, allow_404=False):
         if method != "GET" and not self.writable:

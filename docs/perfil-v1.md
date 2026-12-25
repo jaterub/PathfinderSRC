@@ -16,7 +16,7 @@ El contrato describe reglas; todavía no hay motor que las aplique (P3.1).
 | `preferences` | Objetivo, roles, salario, años máximos, modalidad, ubicaciones | El cliente |
 | `skills` | Competencias agrupadas por lo que el cliente quiere hacer con ellas | El cliente |
 | `roles` | Vocabulario para reconocer títulos de su sector | Sector, revisado por el cliente |
-| `scoring` | Pesos, cortes y puntos | Calibración; el motor no trae valores por defecto |
+| `scoring` | Pesos, cortes y puntos | Sector; el motor no trae valores por defecto |
 
 ### Competencias
 
@@ -55,28 +55,35 @@ El perfil guarda datos confirmados. No guarda de dónde salió cada uno, su cita
 
 Reglas de `score_offer` de Profesión en el commit `c6c72a9`. Los valores del piloto no se publican.
 
-| Regla del motor | Campo del perfil | Si es desconocido |
-|---|---|---|
-| Peso de competencias, experiencia, parecido y título | `scoring.weights` (suma 100) | Bloquea |
-| **1.** Grupos de competencias con signo | `skills.*`, `scoring.skills.base_factor`, `avoid_penalty`, `avoid_max_terms` | Bloquea, salvo `neutral` |
-| **2.** Mínimo de tecnologías entre las que se reparte | `scoring.skills.min_terms` | Bloquea |
-| **3.** Puntos por años pedidos | `scoring.experience.points_by_years`; un año no listado vale 0. Sin requisito detectado: `unknown_points` | Bloquea |
-| **4.** Años máximos: por encima, descarte directo | `preferences.max_required_years` | No se aplica |
-| **5.** Dos umbrales de salario: descarte por debajo y puntos extra por encima | `preferences.salary.minimum`, `salary.target`, `scoring.salary_bonus` | No se aplica |
-| **6.** Familias de roles, en orden de prioridad | `roles.families`; `target` marca las que cuentan como objetivo | Bloquea si la fuente exige familia |
-| Encaje parcial y palabras señal | `roles.partial`, `roles.signals` | No se aplica |
-| **6.** Exclusión dura, y nota fija que recibe | `preferences.excluded_roles`, `scoring.excluded_score` | No se aplica; la nota fija sí bloquea |
-| **6.** Exclusión blanda, que cede ante ciertos términos | `roles.soft_excluded`, `roles.soft_excluded_unless` | No se aplica |
-| Descarte directo por palabras del título | `roles.knockout` | No se aplica |
-| Puntos por título: completos o parciales | `roles.title_target`, `roles.title_related`, `scoring.title_related_points` | Bloquea, salvo `title_related` |
-| **7.** Corte de lead por fuente | `scoring.sources.<fuente>.lead_from`; el corte de revisar es común: `scoring.review_from` | Bloquea |
-| **7.** Diferencias entre fuentes: exigir familia objetivo y trato del encaje parcial | `require_target_family`, `partial_role` | Bloquea |
-| **8.** Ubicaciones excluidas | `preferences.excluded_locations`, `preferences.locations` | No se aplica |
-| Modalidades aceptadas: las demás se descartan | `preferences.work_modes` | No se aplica |
-| **9.** Antigüedad: aviso y tope de lead | `scoring.freshness.notice_after_days`, `no_lead_after_days` | No se aplica |
-| **10.** Peso de las decisiones anteriores | `scoring.history.full_weight_since`, `earlier_weight` | Todas pesan igual |
-| **11.** Condiciones de «a futuro» | `scoring.sources.<fuente>.future`, `scoring.future_triggers` | Bloquea si la fuente lo activa |
-| Años de experiencia sin la palabra «experiencia»: vocabulario del sector | `scoring.experience.domain_terms` | Solo se usa el vocabulario general |
+Origen de cada valor:
+
+- **Cliente:** lo confirma la persona.
+- **Sector:** calibración que prepara PathfinderSRC para una profesión y se copia al perfil. No se le pide al cliente ni se presenta como preferencia suya. Todavía no existe ninguna: por eso en demo-01 es `null`, y la de demo-02 es inventada.
+- **Motor:** constante igual para todos.
+
+| Regla del motor | Campo del perfil | Origen | Si es desconocido |
+|---|---|---|---|
+| Peso de competencias, experiencia, parecido y título | `scoring.weights` (suma 100) | Sector | Bloquea |
+| **1.** Grupos de competencias con signo | `skills.*`, `scoring.skills.base_factor`, `avoid_penalty`, `avoid_max_terms` | Cliente (grupos) y sector (puntos) | Bloquea, salvo `neutral` |
+| **2.** Mínimo de tecnologías entre las que se reparte | `scoring.skills.min_terms` | Sector | Bloquea |
+| **3.** Puntos por años pedidos | `scoring.experience.points_by_years`; un año no listado vale 0. Sin requisito detectado: `unknown_points` | Sector | Bloquea |
+| **4.** Años máximos: por encima, descarte directo | `preferences.max_required_years` | Cliente | No se aplica |
+| **5.** Dos umbrales de salario: descarte por debajo y puntos extra por encima | `preferences.salary.minimum`, `salary.target`, `scoring.salary_bonus` | Cliente (importes) y sector (puntos) | No se aplica |
+| **6.** Familias de roles, en orden de prioridad | `roles.families`; `target` marca las que cuentan como objetivo | Sector | Bloquea si la fuente exige familia |
+| Encaje parcial y palabras señal | `roles.partial`, `roles.signals` | Sector | No se aplica |
+| **6.** Exclusión dura, y nota fija que recibe | `preferences.excluded_roles`, `scoring.excluded_score` | Cliente (roles) y sector (nota) | No se aplica; la nota fija sí bloquea |
+| **6.** Exclusión blanda, que cede ante ciertos términos | `roles.soft_excluded`, `roles.soft_excluded_unless` | Sector | No se aplica |
+| Descarte directo por palabras del título, como las de nivel júnior | `roles.knockout` | Sector | No se aplica |
+| Puntos por título: completos o parciales | `roles.title_target`, `roles.title_related`, `scoring.title_related_points` | Sector | Bloquea, salvo `title_related` |
+| **7.** Corte de lead por fuente | `scoring.sources.<fuente>.lead_from`; el corte de revisar es común: `scoring.review_from` | Sector | Bloquea |
+| **7.** Diferencias entre fuentes: exigir familia objetivo y trato del encaje parcial | `require_target_family`, `partial_role` | Sector | Bloquea |
+| **8.** Ubicaciones excluidas | `preferences.excluded_locations`, `preferences.locations` | Cliente | No se aplica |
+| Modalidades aceptadas: las demás se descartan | `preferences.work_modes` | Cliente | No se aplica |
+| **9.** Dos antigüedades: una solo avisa y otra baja un lead a revisar | `scoring.freshness.notice_after_days`, `no_lead_after_days` | Sector | No se aplica |
+| **10.** Peso de las decisiones anteriores | `scoring.history.full_weight_since`, `earlier_weight` | Cliente (fecha) y sector (peso) | Todas pesan igual |
+| **11.** Condiciones de «a futuro» | `scoring.sources.<fuente>.future`, `scoring.future_triggers` | Sector | Bloquea si la fuente lo activa |
+| Años de experiencia sin la palabra «experiencia»: vocabulario del sector | `scoring.experience.domain_terms` | Sector | Solo se usa el vocabulario general |
+| Vigencia dudosa: un lead marcado como posiblemente cerrado baja a revisar | Sin campo: igual para todos | Motor | No aplica |
 
 Fuentes admitidas: `manual`, `email` y `api`. Una fuente sin configurar no puntúa; no hereda los cortes de otra.
 
@@ -90,7 +97,7 @@ Fuentes admitidas: `manual`, `email` y `api`. Una fuente sin configurar no punt�
 
 ### Fuera del perfil
 
-- **Lógica del motor, igual para todos:** lectura de salarios, años y modalidad en el texto, detección de ofertas cerradas y normalización de títulos.
+- **Lógica del motor, igual para todos:** lectura de salarios, años y modalidad en el texto (español e inglés), y normalización de títulos.
 - **`nota_antes`:** la fórmula antigua de Profesión no decide nada; no se incluye.
 - **Decisiones automáticas posteriores** («descartada por motor»): no son parte de `score_offer`.
 

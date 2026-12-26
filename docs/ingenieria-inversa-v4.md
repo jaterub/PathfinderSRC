@@ -120,4 +120,4 @@ Se mantiene la arquitectura pequeña existente: no hay evidencia aquí que justi
 
 ## Estado comprobado
 
-Localización y correspondencia de v4: comprobadas. Lectura de CV, perfil, decisiones, captación y dependencias: revisadas en código. Plantilla sin datos y render: extraídos. Motor completo por cliente, aplicación del perfil, configuración automática de alertas y autenticación: pendientes. No se ha ejecutado el sistema de producción ni modificado Profesión.
+Localización y correspondencia de v4: comprobadas. Lectura de CV, perfil, decisiones, captación y dependencias: revisadas en código. Plantilla sin datos y render: extraídos. Motor completo por cliente, aplicación del perfil y configuración automática de alertas: pendientes. La autenticación, pendiente cuando se hizo este análisis, ya está implementada en [api/](../api/). No se ha ejecutado el sistema de producción ni modificado Profesión.

@@ -37,21 +37,25 @@ El código extraído de la aplicación está organizado así:
 
 | Ruta | Contenido |
 |---|---|
-| [motor/](./motor/) | Generador del dashboard y mapa de la extracción pendiente |
+| [api/](./api/) | API FastAPI: `/health`, `/register`, `/login` y `/me` |
+| [migrations/](./migrations/) | Migraciones Alembic; de momento, solo la tabla `users` |
+| [motor/](./motor/) | Modelos y validación del perfil, generador del dashboard y mapa de la extracción pendiente |
 | [interfaz/](./interfaz/) | Plantilla HTML/CSS/JavaScript del dashboard v4, sin datos incrustados |
 | [clientes/demo-01/](./clientes/demo-01/) | CV de demostración sin identificadores directos y alcance del ejemplo |
-| [pruebas/](./pruebas/) | Privacidad del CV y de las rutas de clientes, escape del JSON y render independiente |
+| [pruebas/](./pruebas/) | API, seguridad, base de datos, perfil, dashboard y privacidad |
 | [Contrato técnico](./docs/contrato.md) | Entradas, salidas, privacidad y criterios de extracción |
 | [Ingeniería inversa de v4](./docs/ingenieria-inversa-v4.md) | Flujo, dependencias y nota de flexibilidad por cliente |
-| [.github/workflows/ci.yml](./.github/workflows/ci.yml) | Pruebas públicas con Python 3.12 |
+| [.github/workflows/ci.yml](./.github/workflows/ci.yml) | Pruebas con PostgreSQL 17 y la versión de Python de [.python-version](./.python-version) |
 
-**Estado:** plantilla y render extraídos; puntuación completa, aplicación del perfil y configuración de búsquedas y alertas todavía pendientes. El mapa de Documenter describe el prototipo de origen; sus rutas de datos y código no implican que toda la aplicación esté ya migrada.
+**Estado:** funcionan el registro, el login, la persistencia de usuarios y la validación del perfil; la plantilla y el render del dashboard están extraídos. Pendiente: puntuación de ofertas, uso del perfil por el motor, almacenamiento de perfiles y evaluaciones, conexión de la interfaz con la API, búsquedas y alertas, y despliegue. El avance se consulta en el [check canónico](./CONTEXTO.md#check-canónico). El mapa de Documenter describe el prototipo de origen; sus rutas de datos y código no implican que toda la aplicación esté ya migrada.
 
 Para ejecutar las comprobaciones desde la raíz del repositorio:
 
 ```sh
-python -m unittest discover -s pruebas -p "test_*.py" -v
+uv run --locked python -m pytest pruebas -q
 ```
+
+Sin `PATHFINDER_TEST_DB=1` y una base de datos de pruebas, las que necesitan PostgreSQL se omiten; la CI sí las ejecuta.
 
 Los datos de clientes reales permanecen privados. `clientes/ID*/` está ignorado y prohibido en el índice Git por la comprobación de privacidad.
 
@@ -119,5 +123,6 @@ Validacion automatizada:
 
     uv run --locked python -m pytest pruebas -q
 
-Pendientes de produccion: HTTPS, limitacion de intentos, rotacion de claves,
+Pendientes de produccion: HTTPS, limitacion de intentos, recuperacion de acceso,
+revocacion de sesiones, rotacion de claves,
 deteccion de contrasenas comprometidas y permisos restrictivos de secretos.

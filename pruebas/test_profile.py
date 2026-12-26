@@ -43,10 +43,19 @@ def test_published_profiles_round_trip(path):
     assert Profile.model_validate_json(profile.model_dump_json()) == profile
 
 
-def test_demo_01_keeps_unconfirmed_data_unknown():
-    profile = load_profile(CLIENTES / "demo-01/perfil.json")
-    unknown = profile.unknown_fields()
+CLIENT_ANSWERS = ("skills.target", "skills.base", "skills.avoid")
 
+
+def test_three_answers_are_enough_to_score():
+    """Lo que el cliente no contesta es válido y no impide puntuar."""
+    data = copy.deepcopy(DEMO_02)
+    data["candidate"] = {}
+    data["preferences"] = {}
+    data["scoring"]["history"]["full_weight_since"] = None
+    profile = Profile.model_validate_json(json.dumps(data))
+
+    assert profile.missing_to_score("manual") == []
+    assert profile.missing_to_score("email") == []
     assert {
         "candidate.years_experience",
         "preferences.objective",
@@ -58,23 +67,51 @@ def test_demo_01_keeps_unconfirmed_data_unknown():
         "preferences.work_modes",
         "preferences.locations",
         "preferences.excluded_locations",
-        "skills.target",
-        "roles.families",
-        "scoring.weights",
-    } <= set(unknown)
-    assert "scoring.weights" in profile.missing_to_score("manual")
+        "scoring.history.full_weight_since",
+    } <= set(profile.unknown_fields())
+
+
+@pytest.mark.parametrize("path", [
+    "preferences.max_required_years", "preferences.salary.target",
+    "preferences.salary.minimum", "preferences.target_roles",
+])
+def test_each_optional_answer_can_be_unknown(path):
+    profile = Profile.model_validate_json(changed(path, None))
+    assert path in profile.unknown_fields()
+    assert profile.missing_to_score("manual") == []
+
+
+@pytest.mark.parametrize("path", CLIENT_ANSWERS)
+def test_client_can_choose_a_skill_that_is_neutral_in_the_sector(path):
+    skill = DEMO_02["skills"]["neutral"][0]
+    chosen = DEMO_02["skills"][path.split(".")[1]] + [skill]
+    profile = Profile.model_validate_json(changed(path, chosen))
+    assert skill in profile.skills.neutral
+
+
+def test_client_answers_without_sector_values_are_valid():
+    data = {key: DEMO_02[key] for key in ("schema_version", "candidate", "preferences")}
+    data["skills"] = {path.split(".")[1]: DEMO_02["skills"][path.split(".")[1]]
+                      for path in CLIENT_ANSWERS}
+    missing = Profile.model_validate_json(json.dumps(data)).missing_to_score("manual")
+    assert missing
+    assert all(path.startswith("scoring.") for path in missing)
 
 
 def test_demo_01_facts_come_from_its_cv():
     profile = load_profile(CLIENTES / "demo-01/perfil.json")
-    cv = (CLIENTES / "demo-01" / profile.candidate.cv).read_text(encoding="utf-8")
+    cv = (CLIENTES / "demo-01" / "cv.md").read_text(encoding="utf-8")
     for fact in profile.candidate.skills + profile.candidate.previous_roles:
         assert fact in cv
 
 
-def test_demo_02_can_score_only_its_configured_sources():
+@pytest.mark.parametrize("client", ["demo-01", "demo-02"])
+def test_demo_clients_can_score_pasted_offers(client):
+    assert load_profile(CLIENTES / client / "perfil.json").missing_to_score("manual") == []
+
+
+def test_unconfigured_source_cannot_score():
     profile = load_profile(CLIENTES / "demo-02/perfil.json")
-    assert profile.missing_to_score("manual") == []
     assert profile.missing_to_score("email") == []
     assert "scoring.sources.api.lead_from" in profile.missing_to_score("api")
 
@@ -135,11 +172,8 @@ def test_yaml_is_not_accepted():
     ("preferences.excluded_roles", ["Supply  Chain Manager"], "excluded roles"),
     ("preferences.excluded_locations", ["zaragoza"], "excluded locations"),
     ("preferences.salary.minimum", 44001, "exceed target salary"),
-    ("preferences.max_required_years", None, "needs max_required_years"),
-    ("preferences.salary.target", None, "needs a target salary"),
     ("roles.partial.0.family", "nope", "Unknown family"),
     ("roles.families.1.id", "supply", "Repeated family id"),
-    ("roles.families.0.target", False, "requires a target family"),
     ("roles.families.0.match", {}, "at least one phrase"),
     ("roles.soft_excluded", None, "needs soft_excluded"),
     ("scoring.review_from", 68, "below lead"),

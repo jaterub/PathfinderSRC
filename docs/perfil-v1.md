@@ -4,19 +4,22 @@ El perfil es la única entrada de configuración del motor: qué busca un client
 
 - `load_profile(ruta)` lee y valida un `perfil.json`.
 - `import_dashboard_profile(contenido)` convierte el `perfil.json` que descarga el dashboard.
-- Ejemplos: [demo-01](../clientes/demo-01/perfil.json) (fiscalidad, preferencias sin confirmar) y [demo-02](../clientes/demo-02/perfil.json) (logística, sintético y completo).
+- Ejemplos: [demo-01](../clientes/demo-01/perfil.json) (fiscalidad, solo ofertas pegadas a mano) y [demo-02](../clientes/demo-02/perfil.json) (logística, sintético y completo).
 
 El contrato describe reglas; todavía no hay motor que las aplique (P3.1).
 
 ## Estructura
 
+El cliente confirma sus respuestas. Los valores del sector los mantiene PathfinderSRC: no se le preguntan ni se le presentan como preferencias suyas.
+
 | Bloque | Contenido | Quién lo aporta |
 |---|---|---|
-| `candidate` | Hechos del CV: competencias, años, puestos anteriores | CV |
+| `candidate` | Competencias, años y puestos anteriores, escritos por el cliente o tomados de su CV | El cliente |
 | `preferences` | Objetivo, roles, salario, años máximos, modalidad, ubicaciones | El cliente |
-| `skills` | Competencias agrupadas por lo que el cliente quiere hacer con ellas | El cliente |
-| `roles` | Vocabulario para reconocer títulos de su sector | Sector, revisado por el cliente |
-| `scoring` | Pesos, cortes y puntos | Sector; el motor no trae valores por defecto |
+| `skills.target`, `base`, `avoid` | Competencias agrupadas por lo que el cliente quiere hacer con ellas | El cliente |
+| `skills.neutral`, `skills.aliases` | Competencias que solo se detectan, y otras formas de escribirlas | Sector |
+| `roles` | Vocabulario para reconocer títulos del sector | Sector |
+| `scoring` | Pesos, cortes y puntos | Sector, salvo `history.full_weight_since`, que es del cliente. El motor no trae valores por defecto |
 
 ### Competencias
 
@@ -27,7 +30,17 @@ El contrato describe reglas; todavía no hay motor que las aplique (P3.1).
 | `avoid` | Resta `avoid_penalty` por término, hasta `avoid_max_terms` términos |
 | `neutral` | Se detecta y no puntúa |
 
-Una competencia solo puede estar en un grupo. `skills.aliases` recoge otras formas de escribirla. `candidate.skills` es otra cosa: lo que el CV acredita, sin valorar si el cliente quiere seguir usándolo.
+Una competencia solo puede estar en uno de los tres grupos del cliente. Si además es neutra en su sector, el perfil es válido y manda el grupo que eligió el cliente. `candidate.skills` es otra cosa: lo que el cliente ya sabe hacer, sin valorar si quiere seguir usándolo.
+
+La experiencia escrita por el cliente vale igual que la de un CV: el contrato no exige CV (`candidate.cv` puede ser `null`). Al explicar un resultado hay que citarla como «tu perfil», no como «tu CV».
+
+### Si el sector y el cliente chocan
+
+Manda la respuesta del cliente. Un puesto que está en `target_roles` no se descarta por `roles.knockout` ni por `roles.soft_excluded`.
+
+### Añadir valores del sector después
+
+Un perfil sin `roles`, `scoring`, `skills.neutral` ni `skills.aliases` es válido, pero no puede puntuar. Añadirlos más tarde crea una versión nueva del perfil y no exige que el cliente confirme otra vez, siempre que ninguna de sus respuestas cambie.
 
 ### Términos
 
@@ -45,7 +58,8 @@ Sí, el perfil admite «desconocido» de forma explícita: es `null`.
 
 - `unknown_fields()` lista todo lo desconocido.
 - `missing_to_score(fuente)` lista lo que impide puntuar ofertas de esa fuente. Con algo pendiente, el motor no debe puntuar ni rellenar huecos.
-- El resto de datos desconocidos no bloquea: su regla no se aplica.
+- El resto de datos desconocidos no bloquea: el perfil es válido y su regla no se aplica.
+- Del cliente solo son imprescindibles `skills.target`, `skills.base` y `skills.avoid`. Las tres admiten `[]`.
 
 Excepción: `aliases`, `any_of`, `sequences` y `overrides_family` no son datos del cliente y tienen valor por defecto vacío o `false`.
 
@@ -58,18 +72,18 @@ Reglas de `score_offer` de Profesión en el commit `c6c72a9`. Los valores del pi
 Origen de cada valor:
 
 - **Cliente:** lo confirma la persona.
-- **Sector:** calibración que prepara PathfinderSRC para una profesión y se copia al perfil. No se le pide al cliente ni se presenta como preferencia suya. Todavía no existe ninguna: por eso en demo-01 es `null`, y la de demo-02 es inventada.
+- **Sector:** calibración que prepara PathfinderSRC para una profesión y se copia al perfil. Las de demo-01 y demo-02 son provisionales e inventadas; no se han contrastado con ofertas reales.
 - **Motor:** constante igual para todos.
 
 | Regla del motor | Campo del perfil | Origen | Si es desconocido |
 |---|---|---|---|
 | Peso de competencias, experiencia, parecido y título | `scoring.weights` (suma 100) | Sector | Bloquea |
-| **1.** Grupos de competencias con signo | `skills.*`, `scoring.skills.base_factor`, `avoid_penalty`, `avoid_max_terms` | Cliente (grupos) y sector (puntos) | Bloquea, salvo `neutral` |
+| **1.** Grupos de competencias con signo | `skills.*`, `scoring.skills.base_factor`, `avoid_penalty`, `avoid_max_terms` | Cliente (`target`, `base`, `avoid`) y sector (`neutral`, sinónimos y puntos) | Bloquea, salvo `neutral` y sinónimos |
 | **2.** Mínimo de tecnologías entre las que se reparte | `scoring.skills.min_terms` | Sector | Bloquea |
 | **3.** Puntos por años pedidos | `scoring.experience.points_by_years`; un año no listado vale 0. Sin requisito detectado: `unknown_points` | Sector | Bloquea |
 | **4.** Años máximos: por encima, descarte directo | `preferences.max_required_years` | Cliente | No se aplica |
 | **5.** Dos umbrales de salario: descarte por debajo y puntos extra por encima | `preferences.salary.minimum`, `salary.target`, `scoring.salary_bonus` | Cliente (importes) y sector (puntos) | No se aplica |
-| **6.** Familias de roles, en orden de prioridad | `roles.families`; `target` marca las que cuentan como objetivo | Sector | Bloquea si la fuente exige familia |
+| **6.** Familias de roles, en orden de prioridad | `roles.families`. Son objetivo las familias que reconocen algún puesto de `preferences.target_roles` | Sector (familias) y cliente (puestos) | Bloquea si la fuente exige familia y no hay familias. Sin puestos buscados, no se exige |
 | Encaje parcial y palabras señal | `roles.partial`, `roles.signals` | Sector | No se aplica |
 | **6.** Exclusión dura, y nota fija que recibe | `preferences.excluded_roles`, `scoring.excluded_score` | Cliente (roles) y sector (nota) | No se aplica; la nota fija sí bloquea |
 | **6.** Exclusión blanda, que cede ante ciertos términos | `roles.soft_excluded`, `roles.soft_excluded_unless` | Sector | No se aplica |

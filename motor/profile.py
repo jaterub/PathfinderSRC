@@ -65,7 +65,7 @@ class StrictModel(BaseModel):
     )
 
 
-# --- Parte común: quién es el candidato y qué quiere -------------------------
+# --- Respuestas del cliente: qué ha hecho y qué quiere -----------------------
 
 
 class CandidateProfile(StrictModel):
@@ -111,19 +111,21 @@ class SkillGroups(StrictModel):
     target: Phrases | None = None
     base: Phrases | None = None
     avoid: Phrases | None = None
+    # neutral y aliases son valores del sector. Si el cliente elige un término
+    # neutral, manda su grupo: por eso ese solape no es un error.
     neutral: Phrases | None = None
     aliases: dict[Phrase, Phrases] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_disjoint(self) -> Self:
-        groups = (self.target, self.base, self.avoid, self.neutral)
+        groups = (self.target, self.base, self.avoid)
         for first, second in combinations(groups, 2):
             if repeated := _overlap(first, second):
                 raise ValueError(f"Skills in more than one group: {sorted(repeated)}")
         return self
 
 
-# --- Reglas del cliente: cómo se reconoce un título y cómo se puntúa ----------
+# --- Valores del sector: cómo se reconoce un título y cómo se puntúa ----------
 
 
 class TitleMatch(StrictModel):
@@ -144,7 +146,6 @@ class TitleMatch(StrictModel):
 class RoleFamily(StrictModel):
     id: Text
     label: Text
-    target: bool
     match: TitleMatch
 
 
@@ -206,7 +207,8 @@ class Freshness(StrictModel):
 
 
 class HistoryWeight(StrictModel):
-    full_weight_since: date
+    # Única respuesta del cliente dentro de scoring.
+    full_weight_since: date | None = None
     earlier_weight: Factor
 
 
@@ -256,21 +258,6 @@ class Profile(StrictModel):
     skills: SkillGroups = Field(default_factory=SkillGroups)
     roles: RoleRules = Field(default_factory=RoleRules)
     scoring: ScoringConfig = Field(default_factory=ScoringConfig)
-
-    @model_validator(mode="after")
-    def validate_rules(self) -> Self:
-        policies = (self.scoring.sources or {}).values()
-        families = self.roles.families
-        if (families is not None and not any(f.target for f in families)
-                and any(p.require_target_family for p in policies)):
-            raise ValueError("A source requires a target family and none is marked")
-
-        triggers = self.scoring.future_triggers or ()
-        if "experience_over_limit" in triggers and self.preferences.max_required_years is None:
-            raise ValueError("experience_over_limit needs max_required_years")
-        if "target_salary" in triggers and self.preferences.salary.target is None:
-            raise ValueError("target_salary needs a target salary")
-        return self
 
     def unknown_fields(self) -> list[str]:
         """Rutas sin dato confirmado."""

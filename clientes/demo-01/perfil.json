@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "candidate": {
-    "cv": "cv.md",
+    "cv": null,
     "skills": [
       "A3 Rent",
       "A3 Contabilidad",
@@ -12,7 +12,7 @@
       "SAGE Despachos",
       "Infolex"
     ],
-    "years_experience": null,
+    "years_experience": 7,
     "previous_roles": [
       "Responsable de Asesoramiento Fiscal",
       "Consultora Sénior de Fiscalidad Corporativa",
@@ -25,13 +25,113 @@
     ]
   },
   "preferences": {
-    "objective": null,
-    "target_roles": null,
-    "excluded_roles": null,
-    "salary": { "minimum": null, "target": null },
-    "max_required_years": null,
-    "work_modes": null,
-    "locations": null,
-    "excluded_locations": null
+    "objective": "Llevar la fiscalidad de una empresa desde dentro, sin cartera de clientes",
+    "target_roles": ["responsable fiscal", "tax manager"],
+    "excluded_roles": ["comercial"],
+    "salary": { "minimum": 38000, "target": 48000 },
+    "max_required_years": 10,
+    "work_modes": ["hybrid", "remote"],
+    "locations": ["Madrid"],
+    "excluded_locations": ["Barcelona"]
+  },
+  "skills": {
+    "target": [
+      "fiscalidad internacional",
+      "Impuesto sobre Sociedades",
+      "reestructuración societaria",
+      "precios de transferencia"
+    ],
+    "base": ["A3 Contabilidad", "Aranzadi", "Lefebvre", "procedimientos tributarios"],
+    "avoid": ["declaración de la renta", "autónomos"],
+    "neutral": ["Microsoft Office"],
+    "aliases": {
+      "fiscalidad internacional": ["fiscalidad internacional", "international tax*"],
+      "Impuesto sobre Sociedades": ["impuesto sobre sociedades", "corporate income tax"],
+      "reestructuración societaria": ["reestructuración societaria", "reestructuraciones societarias", "corporate restructuring"],
+      "precios de transferencia": ["precios de transferencia", "transfer pricing"],
+      "procedimientos tributarios": ["procedimientos tributarios", "tax audit*"],
+      "declaración de la renta": ["declaración de la renta", "declaraciones de la renta", "IRPF"]
+    }
+  },
+  "roles": {
+    "families": [
+      {
+        "id": "in-house-tax",
+        "label": "Fiscalidad de empresa",
+        "match": {
+          "any_of": ["tax manager", "tax director", "head of tax"],
+          "sequences": [
+            [
+              ["responsable", "jefe", "jefa", "director", "directora"],
+              ["fiscal", "fiscalidad", "tributari*"]
+            ]
+          ]
+        }
+      }
+    ],
+    "partial": [
+      {
+        "reason": "Asesoría en despacho: cercana a la fiscalidad de empresa",
+        "family": "in-house-tax",
+        "match": {
+          "any_of": ["tax consultant", "tax advisor", "tax adviser"],
+          "sequences": [
+            [
+              ["consultor", "consultora", "asesor", "asesora"],
+              ["fiscal", "tributari*"]
+            ]
+          ]
+        }
+      }
+    ],
+    "signals": ["fiscal*", "tributari*", "tax"],
+    "soft_excluded": null,
+    "soft_excluded_unless": null,
+    "knockout": ["becario", "becaria", "prácticas", "trainee"],
+    "title_target": [
+      "responsable fiscal",
+      "responsable de fiscalidad",
+      "director fiscal",
+      "directora fiscal",
+      "tax manager",
+      "head of tax"
+    ],
+    "title_related": ["fiscal", "fiscalidad", "tributari*", "tax"]
+  },
+  "scoring": {
+    "weights": { "skills": 42, "experience": 28, "similarity": 12, "role": 18 },
+    "review_from": 38,
+    "excluded_score": 10,
+    "sources": {
+      "manual": {
+        "lead_from": 64,
+        "require_target_family": false,
+        "partial_role": "never_discard",
+        "future": false
+      }
+    },
+    "skills": { "base_factor": 0.4, "avoid_penalty": 6, "avoid_max_terms": 2, "min_terms": 3 },
+    "experience": {
+      "points_by_years": {
+        "0": 6,
+        "1": 9,
+        "2": 12,
+        "3": 16,
+        "4": 22,
+        "5": 28,
+        "6": 28,
+        "7": 28,
+        "8": 24,
+        "9": 20,
+        "10": 16
+      },
+      "unknown_points": 13,
+      "domain_terms": ["fiscal", "fiscalidad", "tributari*", "tax"]
+    },
+    "title_related_points": 7,
+    "salary_bonus": 6,
+    "freshness": { "notice_after_days": 12, "no_lead_after_days": 50 },
+    "history": null,
+    "future_triggers": null
   }
 }

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "candidate": {
+    "cv": null,
+    "skills": ["SAP EWM", "Excel", "gestión de inventario", "Lean"],
+    "years_experience": 8,
+    "previous_roles": ["Coordinador de Almacén", "Planificador de Transporte"]
+  },
+  "preferences": {
+    "objective": "Dirigir la planificación logística de una planta industrial",
+    "target_roles": ["responsable de logística", "supply chain manager"],
+    "excluded_roles": ["conductor", "mozo de almacén", "comercial"],
+    "salary": { "minimum": 31000, "target": 44000 },
+    "max_required_years": 11,
+    "work_modes": ["onsite", "hybrid"],
+    "locations": ["Zaragoza", "Huesca"],
+    "excluded_locations": ["Madrid", "Barcelona"]
+  },
+  "skills": {
+    "target": ["SAP EWM", "S&OP", "Lean", "Six Sigma", "previsión de demanda"],
+    "base": ["Excel", "gestión de inventario", "transporte internacional"],
+    "avoid": ["carretilla elevadora", "picking"],
+    "neutral": ["Microsoft Office"],
+    "aliases": {
+      "SAP EWM": ["sap ewm", "extended warehouse management"],
+      "previsión de demanda": ["demand planning", "demand forecast*"]
+    }
+  },
+  "roles": {
+    "families": [
+      {
+        "id": "supply",
+        "label": "Cadena de suministro",
+        "match": {
+          "any_of": ["supply chain", "cadena de suministro", "responsable de logística"],
+          "sequences": [[["jefe", "responsable", "director"], ["logística", "almacén"]]]
+        }
+      },
+      {
+        "id": "transport",
+        "label": "Transporte",
+        "match": { "any_of": ["jefe de tráfico", "planificador de transporte"] }
+      }
+    ],
+    "partial": [
+      {
+        "reason": "Compras: adyacente a la cadena de suministro",
+        "family": "supply",
+        "overrides_family": true,
+        "match": { "any_of": ["comprador", "responsable de compras"] }
+      },
+      {
+        "reason": "Operaciones sin mención de logística",
+        "family": null,
+        "match": { "any_of": ["operations manager", "jefe de operaciones"] }
+      }
+    ],
+    "signals": ["logístic*", "almacén", "inventario"],
+    "soft_excluded": ["técnico de mantenimiento"],
+    "soft_excluded_unless": ["logístic*", "almacén"],
+    "knockout": ["becario", "prácticas"],
+    "title_target": ["supply chain", "logística", "cadena de suministro"],
+    "title_related": ["almacén", "transporte", "compras"]
+  },
+  "scoring": {
+    "weights": { "skills": 38, "experience": 32, "similarity": 14, "role": 16 },
+    "review_from": 42,
+    "excluded_score": 12,
+    "sources": {
+      "manual": {
+        "lead_from": 68,
+        "require_target_family": false,
+        "partial_role": "never_discard",
+        "future": true
+      },
+      "email": {
+        "lead_from": 74,
+        "require_target_family": true,
+        "partial_role": "always_review",
+        "future": false
+      }
+    },
+    "skills": {
+      "base_factor": 0.6,
+      "avoid_penalty": 7,
+      "avoid_max_terms": 2,
+      "min_terms": 3
+    },
+    "experience": {
+      "points_by_years": {
+        "0": 4, "1": 8, "2": 12, "3": 16, "4": 20, "5": 24,
+        "6": 27, "7": 30, "8": 32, "9": 26, "10": 20, "11": 16
+      },
+      "unknown_points": 14,
+      "domain_terms": ["logística", "almacén", "supply chain"]
+    },
+    "title_related_points": 6,
+    "salary_bonus": 8,
+    "freshness": { "notice_after_days": 14, "no_lead_after_days": 45 },
+    "history": { "full_weight_since": "2026-01-15", "earlier_weight": 0.7 },
+    "future_triggers": ["experience_over_limit", "target_salary", "similar_to_accepted"]
+  }
+}

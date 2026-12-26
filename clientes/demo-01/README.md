@@ -1,9 +1,15 @@
 # Primer cliente · ejemplo público
 
-`cv.md` conserva la experiencia, formación, idiomas y competencias del CV aportado. Se han retirado nombre, dirección, correo, teléfono y fecha de nacimiento para la copia pública. El documento de origen declara ficticias las empresas y experiencias profesionales; no se presupone que todos sus demás datos sean ficticios ni que esta copia garantice anonimato completo.
+Cliente inventado para probar el producto. Todo el contenido de `cv.md` es ficticio: empresas, experiencia, formación, fechas y artículos. No procede del usuario de Profesión.
 
-El original no se publica ni se modifica. No se incorpora el CV del usuario de Profesión.
+Área profesional: asesoría fiscal y tributación.
 
-Área profesional: asesoría fiscal y tributación. Todavía no se han fijado objetivo, salario, ubicación deseada, modalidad ni exclusiones. El CV por sí solo no acredita estas preferencias.
+`perfil.json` sigue el [perfil v1](../../docs/perfil-v1.md) y puede puntuar ofertas pegadas a mano. De dónde sale cada parte:
 
-En PR 2 se añadirá el perfil validado y ofertas de ejemplo. En PR 3 se generará el dashboard. No existen todavía esos archivos ni resultados de evaluación.
+| Parte | Origen |
+|---|---|
+| Competencias y puestos anteriores | `cv.md` |
+| Años, objetivo, condiciones y grupos de competencias | Respuestas inventadas por Producto para este cliente |
+| `skills.neutral`, `skills.aliases`, `roles` y `scoring` | Valores **provisionales** del sector, inventados para probar. No proceden de Profesión ni de datos del mercado, y no son preferencias del cliente |
+
+Quedan pendientes las ofertas de ejemplo y el dashboard.

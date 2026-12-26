@@ -10,7 +10,7 @@ Origen analizado: Profesión, commit `023830220a8502536a9a3d26b39a168f4b749be6`.
 |---|---|---|
 | `2_motor/radar/score_radar.py`: `score_offer` y auxiliares necesarios | `motor/puntuacion.py` | Conservar el algoritmo y sus validaciones; recibir el perfil del cliente |
 | `2_motor/radar/experience.py` | `motor/experiencia.py` | Reutilizar el reconocimiento de experiencia exigida y su evidencia |
-| Constantes de salario, ubicación, roles, listas rumbo/base/resta/neutro, cortes y exclusiones | `clientes/demo-01/perfil.yaml` | Configuración del cliente, sin heredar preferencias del usuario de Profesión |
+| Constantes de salario, ubicación, roles, listas rumbo/base/resta/neutro, cortes y exclusiones | `clientes/<cliente>/perfil.json` | [Perfil v1](../docs/perfil-v1.md), sin heredar preferencias del usuario de Profesión |
 | `dashboard_html` y `dashboard_plantilla.html` | `motor/dashboard.py` e `interfaz/dashboard_plantilla.html` | Ya extraídos sin datos; el render conserva el escape del generador original |
 | `build_informe` | Motor del informe, pendiente | Reutilizar el cálculo de resultados con el perfil del cliente |
 
